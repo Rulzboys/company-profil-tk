@@ -9,7 +9,7 @@ class Database {
 
     public function __construct() {
         $this->host = getenv("MYSQLHOST") ?: "localhost";
-        $this->port = getenv("MYSQLPORT") ?: "3306";
+        $this->port = getenv("MYSQLPORT") ?: "3307";
         $this->db_name = getenv("MYSQLDATABASE") ?: "isr_school";
         $this->username = getenv("MYSQLUSER") ?: "root";
         $this->password = getenv("MYSQLPASSWORD") ?: "";

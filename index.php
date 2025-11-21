@@ -1,364 +1,804 @@
 <?php
-require_once __DIR__ . '/includes/config.php'; include 'includes/header.php'; ?>
+require_once __DIR__ . '/includes/config.php'; 
+include 'includes/header.php'; 
 
+// Ambil berita terbaru
+require_once __DIR__ . '/models/Berita.php';
+$beritaModel = new Berita();
+$latestBerita = $beritaModel->getLatest(6);
+?>
 
-  <style>
-    /* Custom Animations */
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(30px); }
-      to { opacity: 1; transform: translateY(0); }
+<style>
+  .berita-section-card {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    transition: all 0.4s ease;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .berita-section-card:hover {
+    transform: translateY(-12px);
+    box-shadow: 0 20px 50px rgba(34, 139, 34, 0.2);
+  }
+
+  .berita-section-card-image {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    position: relative;
+  }
+
+  .berita-section-card-body {
+    padding: 1.5rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .berita-section-category {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    background: rgba(34, 139, 34, 0.1);
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #228B22;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 1rem;
+    width: fit-content;
+  }
+
+  .berita-section-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.85rem;
+    color: #666;
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  .berita-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    backdrop-filter: blur(8px);
+    z-index: 99999;
+    overflow-y: auto;
+    padding: 2rem;
+  }
+
+  .berita-modal.active {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .berita-modal-content {
+    background: white;
+    border-radius: 24px;
+    max-width: 900px;
+    width: 100%;
+    margin: 2rem auto;
+    position: relative;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+  }
+
+  .berita-modal-close {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    width: 45px;
+    height: 45px;
+    background: rgba(255, 255, 255, 0.95);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  }
+
+  .berita-modal-close:hover {
+    background: #ff4444;
+    transform: rotate(90deg) scale(1.1);
+  }
+
+  .berita-modal-close svg {
+    width: 24px;
+    height: 24px;
+    stroke: #333;
+    transition: stroke 0.3s ease;
+  }
+
+  .berita-modal-close:hover svg {
+    stroke: white;
+  }
+
+  .berita-modal-header-img {
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+  }
+
+  .berita-modal-body {
+    padding: 2rem 3rem 3rem;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  .berita-modal-body::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .berita-modal-body::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
+
+  .berita-modal-body::-webkit-scrollbar-thumb {
+    background: #228B22;
+    border-radius: 4px;
+  }
+
+  .berita-modal-body::-webkit-scrollbar-thumb:hover {
+    background: #1a6b1a;
+  }
+
+  .berita-content {
+    font-size: 1.05rem;
+    line-height: 1.8;
+    color: #333;
+  }
+
+  .berita-content p {
+    margin-bottom: 1rem;
+  }
+
+  @media (max-width: 768px) {
+    .berita-modal-content {
+      margin: 1rem;
+    }
+    
+    .berita-modal-header-img {
+      height: 250px;
     }
 
-    @keyframes float {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-10px); }
+    .berita-modal-body {
+      padding: 1.5rem;
     }
 
-    @keyframes slideInLeft {
-      from { opacity: 0; transform: translateX(-50px); }
-      to { opacity: 1; transform: translateX(0); }
+    .berita-modal-close {
+      top: 1rem;
+      right: 1rem;
+      width: 40px;
+      height: 40px;
     }
+  }
 
-    @keyframes slideInRight {
-      from { opacity: 0; transform: translateX(50px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
+  /* Custom Animations */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
-    }
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
 
-    .animate-fade-in-up { animation: fadeInUp 0.8s ease-out forwards; }
-    .animate-float { animation: float 3s ease-in-out infinite; }
-    .animate-slide-in-left { animation: slideInLeft 0.8s ease-out forwards; }
-    .animate-slide-in-right { animation: slideInRight 0.8s ease-out forwards; }
-    .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-.animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  @keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-50px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
 
-/* INI KODE BARU UNTUK BROSUR - TAMBAHKAN DI SINI */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(50px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
 
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: scale(1); }
-}
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
 
-.brosur-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(4px);
-  animation: fadeIn 0.3s ease-out;
-}
+  .animate-fade-in-up { animation: fadeInUp 0.8s ease-out forwards; }
+  .animate-float { animation: float 3s ease-in-out infinite; }
+  .animate-slide-in-left { animation: slideInLeft 0.8s ease-out forwards; }
+  .animate-slide-in-right { animation: slideInRight 0.8s ease-out forwards; }
+  .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
 
-.brosur-modal.hidden {
-  display: none;
-}
+  /* PMB Popup Overlay */
+  .pmb-popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.4s ease;
+  }
 
-.brosur-content {
-  position: relative;
-  width: auto;
-  height: 95vh;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-  animation: scaleIn 0.3s ease-out;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+  .pmb-popup-overlay.active {
+    opacity: 1;
+    visibility: visible;
+  }
 
-.brosur-close {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  z-index: 10;
-  width: 2rem;
-  height: 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  font-size: 1rem;
-}
-
-.brosur-close:hover {
-  background: white;
-  transform: scale(1.1) rotate(90deg);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-}
-
-.brosur-image-container {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.brosur-image {
-  height: 100%;
-  width: auto;
-  max-width: 100%;
-  display: block;
-  object-fit: contain;
-}
-
-@media (max-width: 768px) {
-  .brosur-content {
+  .pmb-popup-container {
+    position: relative;
     max-width: 95vw;
     max-height: 95vh;
-    border-radius: 16px;
+    width: auto;
+    height: auto;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+    transform: scale(0.9);
+    transition: transform 0.4s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .brosur-close {
-    width: 2.5rem;
-    height: 2.5rem;
-    top: 0.5rem;
-    right: 0.5rem;
+  .pmb-popup-overlay.active .pmb-popup-container {
+    transform: scale(1);
   }
-}
-/* AKHIR KODE BARU */
-    /* Full Width Video Hero Section */
-    .video-hero {
-      position: relative;
-      width: 100vw;
-      margin-left: calc(-50vw + 50%);
-      height: 85vh;
-      min-height: 600px;
-      max-height: 900px;
-      overflow: hidden;
+
+  .pmb-close-btn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 45px;
+    height: 45px;
+    background: rgba(255, 255, 255, 0.95);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  }
+
+  .pmb-close-btn:hover {
+    background: #ff4444;
+    transform: rotate(90deg) scale(1.1);
+  }
+
+  .pmb-close-btn svg {
+    width: 24px;
+    height: 24px;
+    stroke: #333;
+    transition: stroke 0.3s ease;
+  }
+
+  .pmb-close-btn:hover svg {
+    stroke: white;
+  }
+
+  .pmb-popup-content {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    max-height: 95vh;
+  }
+
+  .pmb-popup-content img {
+    max-width: 100%;
+    max-height: 95vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+
+  .pmb-floating-btn {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 70px;
+    height: 70px;
+    background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+    border-radius: 15px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9998;
+    box-shadow: 0 8px 25px rgba(255, 107, 53, 0.4);
+    transition: all 0.3s ease;
+    overflow: hidden;
+  }
+
+  .pmb-floating-btn.active {
+    display: flex;
+  }
+
+  .pmb-floating-btn:hover {
+    transform: scale(1.1) translateY(-5px);
+    box-shadow: 0 12px 35px rgba(255, 107, 53, 0.6);
+  }
+
+  .pmb-floating-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @keyframes pulseRing {
+    0% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1.5);
+      opacity: 0;
+    }
+  }
+
+  .pmb-floating-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 15px;
+    border: 3px solid #FF6B35;
+    animation: pulseRing 2s infinite;
+  }
+
+  @media (max-width: 768px) {
+    .pmb-popup-container {
+      max-width: 98vw;
+      max-height: 98vh;
+      border-radius: 15px;
     }
 
-    .video-hero video {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      min-width: 100%;
-      min-height: 100%;
-      width: auto;
-      height: auto;
-      transform: translate(-50%, -50%);
-      object-fit: cover;
+    .pmb-popup-content img {
+      max-height: 98vh;
     }
 
-    .video-overlay {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(0, 0, 0, 0.7) 0%, rgba(34, 139, 34, 0.6) 100%);
-      z-index: 1;
+    .pmb-close-btn {
+      width: 40px;
+      height: 40px;
+      top: 10px;
+      right: 10px;
     }
 
-    .video-content {
-      position: relative;
-      z-index: 2;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .pmb-floating-btn {
+      width: 60px;
+      height: 60px;
+      bottom: 20px;
+      right: 20px;
+      border-radius: 12px;
     }
 
-    /* Gradient Text */
-    .gradient-text {
-      background: linear-gradient(90deg, #228B22, #FFD700);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
+    .pmb-floating-btn::before {
+      border-radius: 12px;
     }
+  }
 
-    /* Cards */
-    .modern-card {
-      background: white;
-      border-radius: 24px;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
-      transition: all 0.4s ease;
-      overflow: hidden;
-      position: relative;
-      border: 1px solid rgba(34, 139, 34, 0.1);
-    }
+  .pmb-popup-content::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-    .modern-card::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 6px;
-      background: linear-gradient(90deg, #228B22, #FFD700);
-      transform: scaleX(0);
-      transition: transform 0.4s ease;
-    }
+  .pmb-popup-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
 
-    .modern-card:hover::before {
-      transform: scaleX(1);
-    }
+  .pmb-popup-content::-webkit-scrollbar-thumb {
+    background: #FF6B35;
+    border-radius: 4px;
+  }
 
-    .modern-card:hover {
-      transform: translateY(-10px);
-      box-shadow: 0 20px 60px rgba(34, 139, 34, 0.2);
-      border-color: rgba(34, 139, 34, 0.3);
-    }
+  .pmb-popup-content::-webkit-scrollbar-thumb:hover {
+    background: #F7931E;
+  }
 
-    /* Stats */
-    .stat-card {
-      background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-      border-radius: 20px;
-      padding: 32px;
-      text-align: center;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
-      transition: all 0.3s ease;
-      border: 1px solid rgba(0, 0, 0, 0.05);
-    }
+  .video-hero {
+    position: relative;
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+    height: 85vh;
+    min-height: 600px;
+    max-height: 900px;
+    overflow: hidden;
+  }
 
-    .stat-card:hover {
-      transform: translateY(-8px) scale(1.02);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.12);
-    }
+  .video-hero video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 100%;
+    min-height: 100%;
+    width: auto;
+    height: auto;
+    transform: translate(-50%, -50%);
+    object-fit: cover;
+  }
 
-    .stat-icon {
-      width: 70px;
-      height: 70px;
-      margin: 0 auto 20px;
-      border-radius: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-    }
+  .video-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.7) 0%, rgba(34, 139, 34, 0.6) 100%);
+    z-index: 1;
+  }
 
-    /* Section Spacing */
+  .video-content {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gradient-text {
+    background: linear-gradient(90deg, #228B22, #FFD700);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .welcome-bg {
+    background: linear-gradient(135deg, #228B22 0%, #32CD32 100%);
+    border-radius: 30px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .welcome-bg::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .welcome-bg::after {
+    content: '';
+    position: absolute;
+    bottom: -50%;
+    left: -50%;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.05) 0%, transparent 70%);
+    animation: float 8s ease-in-out infinite reverse;
+  }
+
+  .timeline-item {
+    position: relative;
+    padding-left: 50px;
+    margin-bottom: 2.5rem;
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #228B22, #FFD700);
+    box-shadow: 0 0 0 6px rgba(34, 139, 34, 0.15);
+  }
+
+  .timeline-item::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 25px;
+    width: 2px;
+    height: calc(100% + 15px);
+    background: linear-gradient(180deg, #228B22, transparent);
+  }
+
+  .timeline-item:last-child::after {
+    display: none;
+  }
+
+  .modern-card {
+    background: white;
+    border-radius: 24px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+    transition: all 0.4s ease;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid rgba(34, 139, 34, 0.1);
+  }
+
+  .modern-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #228B22, #FFD700);
+    transform: scaleX(0);
+    transition: transform 0.4s ease;
+  }
+
+  .modern-card:hover::before {
+    transform: scaleX(1);
+  }
+
+  .modern-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 60px rgba(34, 139, 34, 0.2);
+    border-color: rgba(34, 139, 34, 0.3);
+  }
+
+  .stat-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    border-radius: 20px;
+    padding: 32px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+    transition: all 0.3s ease;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+  }
+
+  .stat-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.12);
+  }
+
+  .stat-icon {
+    width: 70px;
+    height: 70px;
+    margin: 0 auto 20px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+  }
+
+  .section-spacing {
+    padding: 5rem 1rem;
+  }
+
+  @media (max-width: 768px) {
     .section-spacing {
-      padding: 5rem 1rem;
+      padding: 3rem 1rem;
     }
-
-    @media (max-width: 768px) {
-      .section-spacing {
-        padding: 3rem 1rem;
-      }
-      .video-hero {
-        height: 70vh;
-        min-height: 500px;
-      }
+    .video-hero {
+      height: 70vh;
+      min-height: 500px;
     }
+  }
 
-    /* Announcement Cards */
-    .announcement-card {
-      background: white;
-      border-radius: 20px;
-      padding: 28px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
-      display: flex;
-      gap: 24px;
-      align-items: start;
-      transition: all 0.3s ease;
-      border: 1px solid rgba(0, 0, 0, 0.05);
-    }
+  .announcement-card {
+    background: white;
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    display: flex;
+    gap: 24px;
+    align-items: start;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+  }
 
-    .announcement-card:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 15px 45px rgba(34, 139, 34, 0.15);
-      border-color: rgba(34, 139, 34, 0.2);
-    }
+  .announcement-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 15px 45px rgba(34, 139, 34, 0.15);
+    border-color: rgba(34, 139, 34, 0.2);
+  }
 
-    .announcement-icon {
-      flex-shrink: 0;
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      overflow: hidden;
-      background: linear-gradient(135deg, #f0fff0, #e0ffe0);
-      padding: 4px;
-      border: 2px solid rgba(34, 139, 34, 0.1);
-    }
+  .announcement-icon {
+    flex-shrink: 0;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: linear-gradient(135deg, #f0fff0, #e0ffe0);
+    padding: 4px;
+    border: 2px solid rgba(34, 139, 34, 0.1);
+  }
 
-    .announcement-icon img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 50%;
-    }
+  .announcement-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+  }
 
-    /* Scroll animations */
-    .scroll-reveal {
+  .partner-logo {
+    filter: grayscale(100%);
+    opacity: 0.6;
+    transition: all 0.3s ease;
+  }
+
+  .partner-logo:hover {
+    filter: grayscale(0%);
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  .history-card {
+    background: white;
+    border-radius: 24px;
+    padding: 40px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+  }
+
+  .scroll-reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 0.8s ease;
+  }
+
+  .scroll-reveal.active {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .cta-btn {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cta-btn::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+  }
+
+  .cta-btn:hover::after {
+    width: 300px;
+    height: 300px;
+  }
+
+  .video-wrapper {
+    position: relative;
+    background: #000;
+  }
+
+  .badge-modern {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 20px;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    border-radius: 50px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .pmb-banner {
+    background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+    border-radius: 25px;
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(255, 107, 53, 0.3);
+  }
+
+  .pmb-banner::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: float 8s ease-in-out infinite;
+  }
+
+  .pmb-banner::after {
+    content: '';
+    position: absolute;
+    bottom: -30%;
+    left: -10%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: float 6s ease-in-out infinite reverse;
+  }
+
+  .pmb-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(10px);
+    padding: 10px 25px;
+    border-radius: 50px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes slideUp {
+    from {
       opacity: 0;
       transform: translateY(30px);
-      transition: all 0.8s ease;
     }
-
-    .scroll-reveal.active {
+    to {
       opacity: 1;
       transform: translateY(0);
     }
+  }
 
-    /* CTA Button Enhanced */
-    .cta-btn {
-      position: relative;
-      overflow: hidden;
-    }
+  .animate-slide-up {
+    animation: slideUp 0.8s ease-out forwards;
+  }
 
-    .cta-btn::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 0;
-      height: 0;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.3);
-      transform: translate(-50%, -50%);
-      transition: width 0.6s, height 0.6s;
-    }
-
-    .cta-btn:hover::after {
-      width: 300px;
-      height: 300px;
-    }
-
-    /* Badge Style */
-    .badge-modern {
-      display: inline-flex;
-      align-items: center;
-      padding: 8px 20px;
-      background: rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(10px);
-      border-radius: 50px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      margin-bottom: 1rem;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-    
-  </style>
+@media (max-width: 640px){
+  .video-hero { height: 78vh; min-height: 480px; }
+  .section-spacing { padding: 3.5rem 1rem; }
+}
+@media (max-width: 480px){
+  .video-hero { height: 72vh; min-height: 420px; }
+}
+</style>
   <!-- INI KODE BARU - TAMBAHKAN DI SINI -->
-  <!-- Brosur Modal -->
-  <div id="brosurModal" class="brosur-modal">
-    <div class="brosur-content">
-      <button class="brosur-close" onclick="closeBrosur()" aria-label="Tutup brosur">
-        <svg class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-        </svg>
-      </button>
-      <div class="brosur-image-container">
-        <img src="<?= asset('assets/img/Brosur.heic') ?>" alt="Brosur TK ISR Resinda" class="brosur-image">
-      </div>
+<!-- PMB Popup Overlay -->
+<div class="pmb-popup-overlay" id="pmbPopup">
+  <div class="pmb-popup-container">
+    <button class="pmb-close-btn" id="closePmbPopup" aria-label="Close">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+    <div class="pmb-popup-content">
+      <img src="<?= asset('assets/img/pmb.webp') ?>" alt="Brosur Penerimaan Murid Baru 2025/2026" loading="eager">
     </div>
   </div>
-  <!-- AKHIR KODE BARU -->
+</div>
+
+<!-- PMB Floating Button -->
+<div class="pmb-floating-btn" id="pmbFloatingBtn">
+  <img src="<?= asset('assets/img/pmb.webp') ?>" alt="PMB">
+</div>
 
   <!-- Full Width Video Hero Section -->
   <section class="video-hero">
@@ -525,6 +965,107 @@ require_once __DIR__ . '/includes/config.php'; include 'includes/header.php'; ?>
         </div>
       </div>
     </section>
+      <!-- Berita Terkini Section -->
+  <section class="section-spacing scroll-reveal" id="berita">
+    <div class="text-center mb-20">
+      <div class="inline-block px-6 py-2 bg-green-50 rounded-full text-green-600 font-semibold mb-4">
+        📰 Berita & Informasi
+      </div>
+      <h2 class="text-2xl md:text-4xl lg:text-5xl font-extrabold mb-6">
+        <span class="gradient-text">Berita</span> Terkini
+      </h2>
+      <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+        Update terbaru tentang kegiatan, prestasi, dan pencapaian Ignatius Slamet Riyadi
+      </p>
+    </div>
+
+    <?php if (empty($latestBerita)): ?>
+      <div class="text-center py-16">
+        <div class="text-6xl mb-4">📭</div>
+        <h3 class="text-2xl font-bold text-gray-900 mb-2">Belum Ada Berita</h3>
+        <p class="text-gray-600">Berita akan segera hadir. Stay tuned!</p>
+      </div>
+    <?php else: ?>
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <?php foreach ($latestBerita as $berita): ?>
+          <article class="berita-section-card">
+            <div class="relative overflow-hidden">
+              <?php if (!empty($berita['image_path'])): ?>
+                <img src="<?= asset($berita['image_path']) ?>" 
+                     alt="<?= htmlspecialchars($berita['title']) ?>" 
+                     class="berita-section-card-image">
+              <?php else: ?>
+                <div class="berita-section-card-image bg-gradient-to-br from-green-400 to-green-600"></div>
+              <?php endif; ?>
+              <div class="absolute top-4 left-4">
+                <span class="berita-section-category">
+                  <?php
+                    $catIcons = [
+                      'akademik' => '📚 Akademik',
+                      'prestasi' => '🏆 Prestasi',
+                      'kegiatan' => '🎉 Kegiatan',
+                      'pengumuman' => '📢 Pengumuman'
+                    ];
+                    echo $catIcons[$berita['category']] ?? '📰 Berita';
+                  ?>
+                </span>
+              </div>
+            </div>
+            
+            <div class="berita-section-card-body">
+              <h3 class="text-xl font-bold text-gray-900 mb-3 line-clamp-2">
+                <?= htmlspecialchars($berita['title']) ?>
+              </h3>
+              
+              <?php if (!empty($berita['excerpt'])): ?>
+                <p class="text-gray-600 mb-4 line-clamp-3 flex-1">
+                  <?= htmlspecialchars($berita['excerpt']) ?>
+                </p>
+              <?php endif; ?>
+              
+              <div class="berita-section-meta">
+                <span>
+                  <i class="far fa-calendar mr-1"></i> 
+                  <?= date('d M Y', strtotime($berita['created_at'])) ?>
+                </span>
+                <span>
+                  <i class="far fa-eye mr-1"></i> 
+                  <?= number_format($berita['views']) ?>
+                </span>
+              </div>
+              
+              <button onclick="openBeritaModal(<?= $berita['id'] ?>)" 
+                      class="mt-4 inline-flex items-center text-green-600 font-semibold hover:text-green-700 transition-colors">
+                Baca Selengkapnya <i class="fas fa-arrow-right ml-2"></i>
+              </button>
+            </div>
+          </article>
+        <?php endforeach; ?>
+      </div>
+      
+      <div class="text-center mt-12">
+        <a href="<?= url('berita.php') ?>" class="inline-flex items-center px-8 py-4 bg-green-600 text-white rounded-full font-bold hover:bg-green-700 transition-all transform hover:scale-105 shadow-lg">
+          Lihat Semua Berita
+          <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+          </svg>
+        </a>
+      </div>
+    <?php endif; ?>
+  </section>
+
+  <!-- Modal untuk Detail Berita -->
+  <div id="beritaModal" class="berita-modal">
+    <div class="berita-modal-content">
+      <button class="berita-modal-close" onclick="closeBeritaModal()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+      <div id="beritaModalContent"></div>
+    </div>
+  </div>
+
 
     <!-- Fasilitas -->
     <section class="section-spacing bg-white rounded-3xl scroll-reveal" id="fasilitas">
@@ -679,103 +1220,234 @@ require_once __DIR__ . '/includes/config.php'; include 'includes/header.php'; ?>
     </section>
 
   </div>
-
-  <!-- JavaScript -->
-  <script>
-   // INI KODE BARU - TAMBAHKAN DI SINI
-    // Brosur Modal Functions
-    function closeBrosur() {
-      const modal = document.getElementById('brosurModal');
-      modal.classList.add('hidden');
-    }
-
-    // Show brosur on page load (setiap kali refresh)
-    window.addEventListener('DOMContentLoaded', () => {
-      setTimeout(() => {
-        document.getElementById('brosurModal').classList.remove('hidden');
-      }, 500);
-    });
-
-    // Close modal when clicking outside
-    document.getElementById('brosurModal').addEventListener('click', (e) => {
-      if (e.target.id === 'brosurModal') {
-        closeBrosur();
-      }
-    });
-
-    // Close modal with Escape key
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeBrosur();
-      }
-    });
-    // AKHIR KODE BARU
-
-    // Counter Animation
-    document.addEventListener("DOMContentLoaded", () => {
-      const counters = document.querySelectorAll(".counter");
-      const options = { threshold: 0.6 };
-
-      const animateCounter = (el) => {
-        const target = parseInt(el.dataset.count);
-        let current = 0;
-        const increment = Math.max(1, Math.floor(target / 100));
-        
-        const updateCounter = () => {
-          current += increment;
-          if (current >= target) {
-            el.textContent = target.toLocaleString();
-          } else {
-            el.textContent = current.toLocaleString();
-            requestAnimationFrame(updateCounter);
-          }
-        };
-        updateCounter();
-      };
-
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            animateCounter(entry.target);
-            observer.unobserve(entry.target);
-          }
-        });
-      }, options);
-
-      counters.forEach(counter => observer.observe(counter));
-    });
-
-    // Scroll Reveal Animation
-    const scrollReveal = () => {
-      const reveals = document.querySelectorAll('.scroll-reveal');
-      
-      reveals.forEach(element => {
-        const windowHeight = window.innerHeight;
-        const elementTop = element.getBoundingClientRect().top;
-        const elementVisible = 150;
-        
-        if (elementTop < windowHeight - elementVisible) {
-          element.classList.add('active');
-        }
-      });
-    };
-
-    window.addEventListener('scroll', scrollReveal);
-    scrollReveal(); // Initial check
-
-    // Smooth Scroll
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-      anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-          target.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
-          });
-        }
-      });
-    });
-  </script>
-
 <?php include 'includes/footer.php'; ?>
+<!-- JavaScript -->
+<script>
+// Data berita untuk modal
+const beritaData = {
+  <?php foreach ($latestBerita as $index => $berita): ?>
+    <?= $berita['id'] ?>: {
+      id: <?= $berita['id'] ?>,
+      slug: <?= json_encode($berita['slug'] ?? '') ?>,
+      title: <?= json_encode($berita['title']) ?>,
+      category: <?= json_encode($berita['category']) ?>,
+      image: <?= json_encode($berita['image_path'] ?? '') ?>,
+      excerpt: <?= json_encode($berita['excerpt'] ?? '') ?>,
+      content: <?= json_encode($berita['content'] ?? '') ?>,
+      author: <?= json_encode($berita['author_name'] ?? 'Admin') ?>,
+      date: <?= json_encode(date('d F Y', strtotime($berita['created_at']))) ?>,
+      views: <?= (int)$berita['views'] ?>
+    }<?= $index < count($latestBerita) - 1 ? ',' : '' ?>
+  <?php endforeach; ?>
+};
+
+// Fungsi untuk membuka modal berita
+function openBeritaModal(id) {
+  const berita = beritaData[id];
+  if (!berita) return;
+
+  const modal = document.getElementById('beritaModal');
+  const content = document.getElementById('beritaModalContent');
+  
+  const catIcons = {
+    'akademik': '📚 Akademik',
+    'prestasi': '🏆 Prestasi',
+    'kegiatan': '🎉 Kegiatan',
+    'pengumuman': '📢 Pengumuman'
+  };
+  
+  const categoryLabel = catIcons[berita.category] || '📰 Berita';
+  
+  // Konversi line break menjadi paragraf
+  const contentParagraphs = berita.content
+    .split('\n')
+    .filter(p => p.trim())
+    .map(p => `<p>${p}</p>`)
+    .join('');
+  
+  // Gunakan slug jika tersedia, fallback ke id
+  const detailUrl = berita.slug 
+    ? `berita-detail.php?slug=${encodeURIComponent(berita.slug)}`
+    : `berita-detail.php?id=${berita.id}`;
+  
+  content.innerHTML = `
+    ${berita.image ? `<img src="<?= url('') ?>${berita.image}" alt="${berita.title}" class="berita-modal-header-img">` : '<div class="berita-modal-header-img bg-gradient-to-br from-green-400 to-green-600"></div>'}
+    <div class="berita-modal-body">
+      <div class="mb-4">
+        <span class="berita-section-category">${categoryLabel}</span>
+      </div>
+      <h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4 leading-tight">
+        ${berita.title}
+      </h2>
+      <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600 mb-6 pb-6 border-b-2 border-gray-100">
+        <span><i class="fas fa-user mr-2"></i>${berita.author}</span>
+        <span><i class="fas fa-calendar mr-2"></i>${berita.date}</span>
+        <span><i class="fas fa-eye mr-2"></i>${berita.views.toLocaleString()} views</span>
+      </div>
+      
+      ${berita.excerpt ? `
+        <div class="text-xl text-gray-700 font-medium mb-6 pb-6 border-b-2 border-gray-100">
+          ${berita.excerpt}
+        </div>
+      ` : ''}
+      
+      <div class="berita-content">
+        ${contentParagraphs}
+      </div>
+      
+      <div class="mt-8 pt-8 border-t-2 border-gray-100">
+        <a href="${detailUrl}" class="inline-flex items-center px-8 py-4 bg-green-600 text-white rounded-full font-bold hover:bg-green-700 transition-all transform hover:scale-105 shadow-lg">
+          Lihat Detail Lengkap
+          <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  `;
+  
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
+  
+  // Increment view count
+  incrementBeritaView(id);
+}
+
+// Fungsi untuk menutup modal berita
+function closeBeritaModal() {
+  const modal = document.getElementById('beritaModal');
+  modal.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Fungsi untuk increment view count
+function incrementBeritaView(id) {
+  fetch('<?= url('api/berita-view.php') ?>?id=' + id, {
+    method: 'POST'
+  }).catch(() => {});
+}
+
+// Close modal ketika klik di luar content
+document.getElementById('beritaModal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    closeBeritaModal();
+  }
+});
+
+// Close modal dengan ESC key
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeBeritaModal();
+  }
+});
+
+// PMB Popup Management
+document.addEventListener("DOMContentLoaded", () => {
+  const pmbPopup = document.getElementById('pmbPopup');
+  const closePmbPopup = document.getElementById('closePmbPopup');
+  const pmbFloatingBtn = document.getElementById('pmbFloatingBtn');
+  
+  // Show popup on page load with delay
+  setTimeout(() => {
+    pmbPopup.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }, 1000);
+  
+  // Close popup function
+  const closePopup = () => {
+    pmbPopup.classList.remove('active');
+    document.body.style.overflow = '';
+    pmbFloatingBtn.classList.add('active');
+  };
+  
+  // Close button click
+  closePmbPopup.addEventListener('click', closePopup);
+  
+  // Close when clicking outside
+  pmbPopup.addEventListener('click', (e) => {
+    if (e.target === pmbPopup) {
+      closePopup();
+    }
+  });
+  
+  // Close with ESC key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && pmbPopup.classList.contains('active')) {
+      closePopup();
+    }
+  });
+  
+  // Reopen popup from floating button
+  pmbFloatingBtn.addEventListener('click', () => {
+    pmbPopup.classList.add('active');
+    pmbFloatingBtn.classList.remove('active');
+    document.body.style.overflow = 'hidden';
+  });
+});
+
+// Counter Animation
+document.addEventListener("DOMContentLoaded", () => {
+  const counters = document.querySelectorAll(".counter");
+  const options = { threshold: 0.6 };
+
+  const animateCounter = (el) => {
+    const target = parseInt(el.dataset.count);
+    let current = 0;
+    const increment = Math.max(1, Math.floor(target / 100));
+    
+    const updateCounter = () => {
+      current += increment;
+      if (current >= target) {
+        el.textContent = target.toLocaleString();
+      } else {
+        el.textContent = current.toLocaleString();
+        requestAnimationFrame(updateCounter);
+      }
+    };
+    updateCounter();
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        animateCounter(entry.target);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, options);
+
+  counters.forEach(counter => observer.observe(counter));
+});
+
+// Scroll Reveal Animation
+const scrollReveal = () => {
+  const reveals = document.querySelectorAll('.scroll-reveal');
+  
+  reveals.forEach(element => {
+    const windowHeight = window.innerHeight;
+    const elementTop = element.getBoundingClientRect().top;
+    const elementVisible = 150;
+    
+    if (elementTop < windowHeight - elementVisible) {
+      element.classList.add('active');
+    }
+  });
+};
+
+window.addEventListener('scroll', scrollReveal);
+scrollReveal(); // Initial check
+
+// Smooth Scroll
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', function (e) {
+    e.preventDefault();
+    const target = document.querySelector(this.getAttribute('href'));
+    if (target) {
+      target.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  });
+});
+</script>
